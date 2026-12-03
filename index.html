@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Blockstep — Build Guide Editor</title>
+  <link rel="stylesheet" href="style.css?v=30">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script defer src="app.js?v=36"></script>
+</head>
+<body>
+
+<header>
+  <strong>Blockstep</strong>
+  <span class="hint">Select a block to left-drag build · Right-drag from a placed block to erase · Drag with no tool selected to pan · Middle-drag to orbit</span>
+</header>
+
+  <main>
+    <aside id="infoPanel">
+      <button id="mobileInfoPanelToggle" type="button" aria-controls="infoPanel" aria-expanded="true" aria-label="Minimize guide information">
+        <span>Guide information</span>
+        <span id="mobileInfoPanelState" aria-hidden="true">−</span>
+      </button>
+      <div id="editorTools">
+        <h2>Blocks and redstone</h2>
+        <div id="palette"></div>
+
+        <h3>Custom block</h3>
+        <label>Block name
+          <input id="customBlockName" type="text" placeholder="e.g. Birch Planks">
+        </label>
+        <label>Block color
+          <input id="customBlockColor" type="color" value="#c99b62">
+        </label>
+        <button id="addCustomBlock">Add custom block</button>
+
+        <h2>Floor fill</h2>
+        <label>Square width (1–40)
+          <input id="floorSize" type="number" min="1" max="40" value="10">
+        </label>
+        <label>Height level
+          <input id="floorY" type="number" min="0" max="20" value="0">
+        </label>
+        <button id="fillFloor">Fill floor</button>
+      </div>
+
+      <div id="overallMaterialsSection">
+        <h2>Overall materials</h2>
+        <div id="overallMaterials">No blocks yet</div>
+      </div>
+
+      <div id="stepNotesSection">
+        <h2>Step note</h2>
+        <textarea id="stepNoteInput" rows="3" placeholder="Add a note for this step"></textarea>
+        <div id="stepNoteDisplay"></div>
+        <span class="small">Notes are saved with this step and included in project files.</span>
+      </div>
+
+      <div id="blockKeySection">
+        <h2>Block key</h2>
+        <div id="blockKey"></div>
+      </div>
+
+      <div id="viewerModeControls">
+        <h2>Viewer mode</h2>
+        <label class="mode">
+          <input id="previewMode" type="checkbox">
+          View-only viewer
+        </label>
+      </div>
+
+      <div id="materialsSection">
+        <h2>Materials added this step</h2>
+        <div id="materials">No new blocks this step</div>
+      </div>
+
+      <div id="projectTools">
+        <h2>Project file</h2>
+        <div class="buttons">
+          <button id="export">Save project</button>
+          <button id="loadEditButton">Load to edit</button>
+          <button id="loadViewButton">Load to view</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </div>
+
+        <p class="small">Redstone parts are decorative models; the app does not simulate redstone behavior.</p>
+      </div>
+      <div id="viewerProjectTools">
+        <h2>Project file</h2>
+        <button id="loadNewProject">Load new project</button>
+      </div>
+    </aside>
+
+    <section id="viewer">
+      <div id="previewMaterials">
+        <div id="previewStepStatus"></div>
+        <strong>Materials added this step</strong>
+        <div id="previewMaterialsList">No new blocks this step</div>
+      </div>
+      <div id="commandBubble" class="command-bubble" role="dialog" aria-label="Command block command" hidden>
+        <button id="closeCommandBubble" class="command-bubble-close" type="button" aria-label="Close command">×</button>
+        <pre id="commandBubbleCommand"></pre>
+      </div>
+      <div id="notice">Select a block or redstone part, then left-click the grid or a block face.</div>
+    </section>
+  </main>
+  <section id="floatingBuildMenu" aria-label="Build controls">
+    <div id="floatingMenuHeader">
+      <p id="stepLabel">Step 1 of 1</p>
+      <div id="floatingMenuTitlebar">
+        <button id="floatingMenuToggle" type="button" aria-controls="floatingMenuContent" aria-expanded="true" aria-label="Minimize build controls; drag to move; use arrow keys to reposition">
+          <span>Build controls</span>
+          <span id="floatingMenuState" aria-hidden="true">−</span>
+        </button>
+        <button id="pinBuildMenu" type="button" aria-pressed="false" title="Pin menu to the right edge">Pin right</button>
+      </div>
+    </div>
+    <div id="floatingMenuContent">
+      <section id="partSettings">
+        <h2>Part settings</h2>
+        <div id="rotationControls">
+          <button id="rotateX" type="button" disabled><span class="rotation-icon" aria-hidden="true">↻<small>X</small></span> Rotate X</button>
+          <button id="rotateY" type="button" disabled><span class="rotation-icon" aria-hidden="true">↻<small>Y</small></span> Rotate Y</button>
+          <p id="rotationStatus" class="small" aria-live="polite">Select a rotatable placed item.</p>
+        </div>
+        <button id="addRepeaterTick" disabled>Add tick to selected repeater (1/3)</button>
+
+        <section id="commandEditorSection" hidden>
+          <h3>Command block</h3>
+          <p id="commandBlockPosition" class="small"></p>
+          <label for="commandText">Minecraft command</label>
+          <input id="commandText" type="text" placeholder="/say Hello">
+          <button id="saveCommand">Save command</button>
+          <p class="small">Commands are stored as text and are not executed or version-validated.</p>
+        </section>
+      </section>
+      <section id="buildStepsSection">
+        <h2>Build steps</h2>
+        <div class="buttons">
+          <button id="saveStep">Save current step</button>
+          <button id="deleteStep">Delete step</button>
+          <button id="selectAllBlocks">Select all blocks</button>
+          <button id="prev">← Previous</button>
+          <button id="next">Next →</button>
+          <button id="undo">Undo</button>
+          <button id="playSteps">Play steps</button>
+          <button id="playAgain">Play again</button>
+        </div>
+        <label id="playSpeedControl">Playback speed
+          <select id="playSpeed" aria-label="Playback speed">
+            <option value="0.25">x0.25</option>
+            <option value="0.5">x0.5</option>
+            <option value="0.75">x0.75</option>
+            <option value="1" selected>x1</option>
+            <option value="1.5">x1.5</option>
+          </select>
+        </label>
+      </section>
+      <section id="viewsSection">
+        <h2>Views</h2>
+        <div class="buttons">
+          <button id="top">Floor plan</button>
+          <button id="side">Side view</button>
+        </div>
+      </section>
+    </div>
+    <button class="floating-menu-resize" data-edge="n" type="button" aria-label="Resize menu from top edge"></button>
+    <button class="floating-menu-resize" data-edge="e" type="button" aria-label="Resize menu from right edge"></button>
+    <button class="floating-menu-resize" data-edge="s" type="button" aria-label="Resize menu from bottom edge"></button>
+    <button class="floating-menu-resize" data-edge="w" type="button" aria-label="Resize menu from left edge"></button>
+  </section>
+  <div id="viewModeControls" role="group" aria-label="View and project controls"></div>
+  <div id="viewStepControls" role="group" aria-label="Build step controls"></div>
+  <div id="controlsPopup">
+    <section id="controlsPanel" aria-label="Controls" hidden>
+      <h2>Controls</h2>
+      <ul id="editorControlsList">
+        <li>Select a palette item, then left-click the grid to place it.</li>
+        <li>Click the active palette item again to deselect it, then click a placed block to select it; drag the colored handles to move it.</li>
+        <li>Hold Shift and click placed blocks to select or deselect multiple blocks, including command blocks.</li>
+        <li>Click Select all blocks to select every placed block.</li>
+        <li>Use Rotate X and Rotate Y for separate axis rotations. Pistons and mounted parts can face up or down.</li>
+        <li>Drag left with a palette item selected to place a row of blocks. Right-click a block, then drag to erase it and others along the path.</li>
+        <li>Use Delete step to remove the current saved step.</li>
+        <li>After saving a step, choose Create next step before adding blocks for the next one.</li>
+        <li>Go back to a saved step to edit it; corrections carry into later steps.</li>
+        <li>Click a command block with no palette item selected to view its command.</li>
+        <li>With no palette item selected, drag left or right to pan; middle-drag to orbit. A left-drag with a block selected places a row; a right-drag from a placed block erases along the path.</li>
+        <li>Scroll to zoom. Rotate only affects selected rotatable parts.</li>
+        <li>Use Previous or Next to move through steps, or Play steps to pause and resume from the current step; choose a playback speed beside it.</li>
+        <li>Click Build controls to minimize or restore the menu. Drag its title to reposition when unpinned; use arrow keys for fine movement.</li>
+        <li>Use Pin right to dock the menu to the screen edge.</li>
+        <li>Drag an edge of the menu to resize it.</li>
+        <li>Save project asks for a filename before downloading the guide.</li>
+      </ul>
+      <ul id="viewControlsList">
+        <li>Drag with left or right mouse to pan; middle-drag to orbit.</li>
+        <li>Scroll to zoom. Click a command block to view its command.</li>
+        <li>On mobile, tap the Guide information header to collapse or restore the details panel.</li>
+        <li>Use Previous and Next to move through steps, or Play steps to pause/resume.</li>
+        <li>Choose a playback speed beside Play steps. Use Play again to restart from the beginning.</li>
+        <li>Use Load new project to open another guide.</li>
+      </ul>
+    </section>
+    <button id="controlsToggle" type="button" aria-controls="controlsPanel" aria-expanded="false">Controls</button>
+  </div>
+</body>
+</html>
